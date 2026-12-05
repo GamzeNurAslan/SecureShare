@@ -46,10 +46,7 @@ function Login() {
             <div className="auth-card">
                 <div className="auth-header-row">
                     <div className="logo" aria-label="SecureShare">
-                        <span className="brand-mark" aria-hidden="true">
-                            <span>S</span>
-                            <span>S</span>
-                        </span>
+                        <img className="brand-icon" src="/secureshare-icon.png" alt="" />
                         <span>SecureShare</span>
                     </div>
                     <button
@@ -112,9 +109,9 @@ function Login() {
                     <Link className="auth-pill auth-pill-primary" to="/register">
                         Hesabınız yok mu? Kayıt olun
                     </Link>
-                    <button type="button" className="auth-pill auth-pill-secondary">
+                    <Link className="auth-pill auth-pill-secondary" to="/forgot-password">
                         Şifremi unuttum
-                    </button>
+                    </Link>
                 </p>
             </div>
         </div>

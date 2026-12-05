@@ -270,29 +270,37 @@ function MyFiles({ onShare, userId, onFilesChange, onUploadClick }) {
 
                         return (
                             <div className="file-card" key={file.id}>
-                                <span className="file-type-badge">
-                                    {getFileType(file)}
-                                </span>
+                                <button
+                                    type="button"
+                                    className="file-open-area"
+                                    disabled={openingFileId === file.id}
+                                    onClick={() => handleViewFile(file)}
+                                    aria-label={`${file.original_name} dosyasını görüntüle`}
+                                >
+                                    <span className="file-type-badge">
+                                        {getFileType(file)}
+                                    </span>
 
-                                <div className="file-info">
-                                    <h3>{file.original_name}</h3>
+                                    <div className="file-info">
+                                        <h3>{file.original_name}</h3>
 
-                                    <p className="file-meta">
-                                        {formatSize(Number(file.size_bytes))}
-                                        <span aria-hidden="true"> • </span>
-                                        {file.created_at
-                                            ? new Date(
-                                                file.created_at
-                                            ).toLocaleDateString("tr-TR")
-                                            : "-"}
-                                    </p>
+                                        <p className="file-meta">
+                                            {formatSize(Number(file.size_bytes))}
+                                            <span aria-hidden="true"> • </span>
+                                            {file.created_at
+                                                ? new Date(
+                                                    file.created_at
+                                                ).toLocaleDateString("tr-TR")
+                                                : "-"}
+                                        </p>
 
-                                    <p className="file-owner-note">
-                                        {isOwner
-                                            ? "Dosya sahibi sizsiniz."
-                                            : "Sizinle paylaşılmış dosya."}
-                                    </p>
-                                </div>
+                                        <p className="file-owner-note">
+                                            {isOwner
+                                                ? "Dosya sahibi sizsiniz."
+                                                : "Sizinle paylaşılmış dosya."}
+                                        </p>
+                                    </div>
+                                </button>
 
                                 <div className="file-card-controls">
                                     <span className="file-security-badge">ŞİFRELİ</span>
@@ -301,18 +309,20 @@ function MyFiles({ onShare, userId, onFilesChange, onUploadClick }) {
                                         <button
                                             type="button"
                                             disabled={openingFileId === file.id}
-                                            onClick={() =>
-                                                isOwner
-                                                    ? onShare(file)
-                                                    : handleViewFile(file)
-                                            }
+                                            onClick={() => handleViewFile(file)}
                                         >
-                                            {isOwner
-                                                ? "Paylaşım Yetkileri"
-                                                : openingFileId === file.id
-                                                    ? "Açılıyor..."
-                                                    : "Dosyayı Aç"}
+                                            {openingFileId === file.id
+                                                ? "Açılıyor..."
+                                                : "Görüntüle"}
                                         </button>
+                                        {isOwner && (
+                                            <button
+                                                type="button"
+                                                onClick={() => onShare(file)}
+                                            >
+                                                Paylaşım Yetkileri
+                                            </button>
+                                        )}
 
                                         {canDownload ? (
                                             <button

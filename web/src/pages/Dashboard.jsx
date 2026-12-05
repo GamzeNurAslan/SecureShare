@@ -21,10 +21,7 @@ function Dashboard() {
         <div className={`dashboard ${lightMode ? "dashboard-light-mode" : ""}`}>
             <header className="dashboard-header">
                 <div className="dashboard-brand" aria-label="SecureShare">
-                    <span className="brand-mark" aria-hidden="true">
-                        <span>S</span>
-                        <span>S</span>
-                    </span>
+                    <img className="brand-icon" src="/secureshare-icon.png" alt="" />
                     <span>SecureShare</span>
                 </div>
 
