@@ -1,9 +1,11 @@
 const path = require("path");
+const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
 const { Pool } = require("pg");
 const argon2 = require("argon2");
 const jwt = require("jsonwebtoken");
+const nodemailer = require("nodemailer");
 
 const filesRouter = require("./routes/files");
 const {
@@ -32,7 +34,7 @@ const db = new Pool({
 
 const allowedOrigins = (
   process.env.CORS_ORIGINS ||
-  "http://localhost:5173,http://127.0.0.1:5173"
+  "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8081,http://127.0.0.1:8081,http://localhost:8082,http://127.0.0.1:8082,http://localhost:8083,http://127.0.0.1:8083,http://localhost:8084,http://127.0.0.1:8084"
 )
   .split(",")
   .map((origin) => origin.trim());
@@ -82,6 +84,65 @@ function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
 app.locals.db = db;
+
+let passwordResetSchemaPromise;
+
+function ensurePasswordResetSchema() {
+  if (!passwordResetSchemaPromise) {
+    passwordResetSchemaPromise = db
+      .query(`
+        CREATE TABLE IF NOT EXISTS password_reset_tokens (
+          user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          token_hash CHAR(64) NOT NULL UNIQUE,
+          expires_at TIMESTAMPTZ NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          used_at TIMESTAMPTZ
+        )
+      `)
+      .catch((error) => {
+        passwordResetSchemaPromise = null;
+        throw error;
+      });
+  }
+
+  return passwordResetSchemaPromise;
+}
+
+function isSmtpConfigured() {
+  return Boolean(
+    process.env.SMTP_HOST &&
+      process.env.SMTP_USER &&
+      process.env.SMTP_PASSWORD &&
+      process.env.SMTP_FROM &&
+      process.env.SMTP_USER !== "BREVO_SMTP_LOGIN" &&
+      process.env.SMTP_PASSWORD !== "BREVO_SMTP_KEY" &&
+      !process.env.SMTP_FROM.includes("dogrulanmis-gonderen-adresin")
+  );
+}
+
+function createMailTransport() {
+  const smtpPort = Number(process.env.SMTP_PORT) || 587;
+
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: smtpPort,
+    secure: process.env.SMTP_SECURE === "true" || smtpPort === 465,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASSWORD,
+    },
+  });
+}
+
+function passwordResetLink(token) {
+  const baseUrl = (process.env.APP_BASE_URL || "http://localhost:8081").replace(
+    /\/+$/,
+    ""
+  );
+  const link = new URL(`${baseUrl}/reset-password`);
+  link.searchParams.set("token", token);
+  return link.toString();
+}
 
 // MinIO bağlantısı
 try {
@@ -158,6 +219,166 @@ app.use(
     message: "Çok fazla giriş isteği gönderdiniz. Daha sonra tekrar deneyin.",
   })
 );
+
+app.use(
+  "/api/auth/forgot-password",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: "Çok fazla sıfırlama isteği gönderdiniz. Daha sonra tekrar deneyin.",
+  })
+);
+
+app.use(
+  "/api/auth/reset-password",
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: "Çok fazla deneme yaptınız. Daha sonra tekrar deneyin.",
+  })
+);
+
+const resetRequestAcceptedMessage =
+  "E-posta adresiniz sistemde kayıtlıysa parola sıfırlama bağlantısı gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.";
+
+app.post("/api/auth/forgot-password", async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: "Geçerli bir e-posta adresi girin." });
+  }
+
+  if (!isSmtpConfigured()) {
+    return res.status(503).json({
+      error: "E-posta servisi yapılandırılmamış. Brevo SMTP ayarlarını kontrol edin.",
+    });
+  }
+
+  let userId;
+  let tokenHash;
+
+  try {
+    await ensurePasswordResetSchema();
+
+    const userResult = await db.query("SELECT id FROM users WHERE email = $1", [email]);
+    if (userResult.rowCount === 0) {
+      return res.json({ message: resetRequestAcceptedMessage });
+    }
+
+    userId = userResult.rows[0].id;
+    const recentRequest = await db.query(
+      `SELECT 1 FROM password_reset_tokens
+       WHERE user_id = $1 AND created_at > NOW() - INTERVAL '60 seconds'`,
+      [userId]
+    );
+
+    if (recentRequest.rowCount > 0) {
+      return res.json({ message: resetRequestAcceptedMessage });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+
+    await db.query(
+      `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at, used_at)
+       VALUES ($1, $2, NOW() + INTERVAL '30 minutes', NOW(), NULL)
+       ON CONFLICT (user_id) DO UPDATE
+       SET token_hash = EXCLUDED.token_hash,
+           expires_at = EXCLUDED.expires_at,
+           created_at = NOW(),
+           used_at = NULL`,
+      [userId, tokenHash]
+    );
+
+    const link = passwordResetLink(rawToken);
+    await createMailTransport().sendMail({
+      from: process.env.SMTP_FROM,
+      to: email,
+      subject: "SecureShare parola sıfırlama",
+      text: `SecureShare parolanızı yenilemek için bu bağlantıyı 30 dakika içinde açın:\n\n${link}\n\nBu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.`,
+      html: `<p>SecureShare parolanızı yenilemek için aşağıdaki bağlantıyı 30 dakika içinde açın:</p><p><a href="${link}">Parolamı sıfırla</a></p><p>Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.</p>`,
+    });
+
+    return res.json({ message: resetRequestAcceptedMessage });
+  } catch (error) {
+    if (userId && tokenHash) {
+      await db
+        .query(
+          "DELETE FROM password_reset_tokens WHERE user_id = $1 AND token_hash = $2",
+          [userId, tokenHash]
+        )
+        .catch(() => {});
+    }
+
+    console.error("Parola sıfırlama e-postası gönderilemedi:", error.code || "SMTP_ERROR");
+    return res.status(503).json({
+      error: "Sıfırlama e-postası gönderilemedi. Brevo SMTP ayarlarını kontrol edin.",
+    });
+  }
+});
+
+app.post("/api/auth/reset-password", async (req, res) => {
+  const token = String(req.body?.token || "");
+  const password = req.body?.password;
+
+  if (!/^[a-f0-9]{64}$/i.test(token)) {
+    return res.status(400).json({ error: "Sıfırlama bağlantısı geçersiz veya süresi dolmuş." });
+  }
+
+  if (
+    typeof password !== "string" ||
+    !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{12,}$/.test(password)
+  ) {
+    return res.status(400).json({
+      error: "Parola en az 12 karakter olmalı; büyük harf, küçük harf, rakam ve sembol içermeli.",
+    });
+  }
+
+  let client;
+
+  try {
+    await ensurePasswordResetSchema();
+    client = await db.connect();
+    await client.query("BEGIN");
+
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const resetResult = await client.query(
+      `SELECT user_id FROM password_reset_tokens
+       WHERE token_hash = $1 AND expires_at > NOW() AND used_at IS NULL
+       FOR UPDATE`,
+      [tokenHash]
+    );
+
+    if (resetResult.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        error: "Sıfırlama bağlantısı geçersiz, kullanılmış veya süresi dolmuş.",
+      });
+    }
+
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    const userId = resetResult.rows[0].user_id;
+
+    await client.query(
+      "UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2",
+      [passwordHash, userId]
+    );
+    await client.query(
+      "UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1",
+      [userId]
+    );
+    await client.query("COMMIT");
+
+    return res.json({ message: "Parolanız yenilendi. Yeni parolanızla giriş yapabilirsiniz." });
+  } catch (error) {
+    if (client) await client.query("ROLLBACK").catch(() => {});
+    console.error("Parola güncellenemedi:", error.code || "PASSWORD_RESET_ERROR");
+    return res.status(500).json({ error: "Parola sıfırlama işlemi tamamlanamadı." });
+  } finally {
+    client?.release();
+  }
+});
+
 // Kullanıcı kaydı
 app.post("/api/auth/register", async (req, res) => {
   try {

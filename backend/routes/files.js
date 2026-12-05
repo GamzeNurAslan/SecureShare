@@ -88,6 +88,52 @@ function validEmail(email) {
     );
 }
 
+const WINDOWS_1252_SPECIAL_BYTES = {
+    0x20ac: 0x80, 0x201a: 0x82, 0x0192: 0x83, 0x201e: 0x84, 0x2026: 0x85,
+    0x2020: 0x86, 0x2021: 0x87, 0x02c6: 0x88, 0x2030: 0x89, 0x0160: 0x8a,
+    0x2039: 0x8b, 0x0152: 0x8c, 0x017d: 0x8e, 0x2018: 0x91, 0x2019: 0x92,
+    0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+    0x02dc: 0x98, 0x2122: 0x99, 0x0161: 0x9a, 0x203a: 0x9b, 0x0153: 0x9c,
+    0x017e: 0x9e, 0x0178: 0x9f,
+};
+
+function normalizeFileName(value) {
+    let normalized = String(value || "");
+
+    for (let pass = 0; pass < 3; pass += 1) {
+        if (!/[ÃÂÄÅ][^\x00-\x7f]/.test(normalized)) break;
+
+        const bytes = [];
+        let canDecode = true;
+        for (const character of normalized) {
+            const codePoint = character.codePointAt(0) || 0;
+            const byte = codePoint <= 0xff
+                ? codePoint
+                : WINDOWS_1252_SPECIAL_BYTES[codePoint];
+            if (byte === undefined) {
+                canDecode = false;
+                break;
+            }
+            bytes.push(byte);
+        }
+
+        if (!canDecode) break;
+
+        try {
+            const encoded = bytes
+                .map((byte) => `%${byte.toString(16).padStart(2, "0")}`)
+                .join("");
+            const decoded = decodeURIComponent(encoded);
+            if (decoded === normalized) break;
+            normalized = decoded;
+        } catch {
+            break;
+        }
+    }
+
+    return normalized;
+}
+
 async function findOwnedFile(db, fileId, ownerId) {
     const result = await db.query(
         `SELECT id, owner_id
@@ -220,10 +266,11 @@ router.post("/", upload.single("file"), async (req, res) => {
         });
     }
 
+    const originalName = normalizeFileName(req.file.originalname);
+
     if (
-        !req.file.originalname ||
-        !req.file.originalname.trim() ||
-        req.file.originalname.length > 255 ||
+        !originalName.trim() ||
+        originalName.length > 255 ||
         req.file.size <= 0
     ) {
         return res.status(400).json({
@@ -276,7 +323,7 @@ router.post("/", upload.single("file"), async (req, res) => {
             [
                 fileId,
                 req.user.id,
-                req.file.originalname,
+                originalName,
                 objectKey,
                 req.file.mimetype,
                 req.file.size,
@@ -295,7 +342,7 @@ router.post("/", upload.single("file"), async (req, res) => {
             action: "FILE_UPLOADED",
             result: "SUCCESS",
             details: {
-                originalName: req.file.originalname,
+                originalName,
                 sizeBytes: req.file.size,
                 mimeType: req.file.mimetype,
             },
@@ -392,7 +439,10 @@ router.get("/", async (req, res) => {
         );
 
         return res.json({
-            files: result.rows,
+            files: result.rows.map((file) => ({
+                ...file,
+                original_name: normalizeFileName(file.original_name),
+            })),
         });
     }
     catch (error) {
@@ -869,6 +919,164 @@ router.delete("/:id", async (req, res) => {
     }
 });
 
+// GET /api/files/:id/details
+// Dosya sahibi veya geçerli READ/DOWNLOAD izni olan kullanıcı dosya ayrıntılarını görebilir.
+router.get("/:id/details", async (req, res) => {
+    const db = req.app.locals.db;
+    const fileId = req.params.id;
+
+    if (!UUID_RE.test(fileId)) {
+        return res.status(400).json({
+            error: "Geçersiz dosya kimliği.",
+        });
+    }
+
+    try {
+        const result = await db.query(
+            `SELECT
+                f.id,
+                f.original_name,
+                f.mime_type,
+                f.size_bytes,
+                f.created_at,
+                f.owner_id,
+                owner.full_name AS owner_name,
+                owner.email AS owner_email,
+                (f.owner_id = $2) AS is_owner,
+                CASE WHEN f.owner_id = $2 THEN TRUE ELSE COALESCE(p.can_read, FALSE) END AS can_read,
+                CASE WHEN f.owner_id = $2 THEN TRUE ELSE COALESCE(p.can_download, FALSE) END AS can_download,
+                CASE WHEN f.owner_id = $2 THEN NULL ELSE p.expires_at END AS expires_at
+             FROM files f
+             JOIN users owner ON owner.id = f.owner_id
+             LEFT JOIN file_permissions p
+                ON p.file_id = f.id
+                AND p.user_id = $2
+                AND (p.expires_at IS NULL OR p.expires_at > NOW())
+             WHERE f.id = $1
+                AND (
+                    f.owner_id = $2
+                    OR p.can_read = TRUE
+                    OR p.can_download = TRUE
+                )`,
+            [fileId, req.user.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: "Dosya bulunamadı veya görüntüleme yetkiniz yok.",
+            });
+        }
+
+        return res.json({
+            file: {
+                ...result.rows[0],
+                original_name: normalizeFileName(result.rows[0].original_name),
+            },
+        });
+    } catch (error) {
+        return sendOperationError(res, error, "Dosya ayrıntısı getirme");
+    }
+});
+
+// GET /api/files/:id
+// Dosya sahibi veya geçerli DOWNLOAD izni olan kullanıcı dosyayı indirebilir.
+router.get("/:id", async (req, res) => {
+    const db = req.app.locals.db;
+    const storage = req.app.locals.storage;
+    const fileId = req.params.id;
+
+    if (!UUID_RE.test(fileId)) {
+        return res.status(404).json({
+            error: "Dosya bulunamadı.",
+        });
+    }
+
+    if (!storage) {
+        return res.status(503).json({
+            error: "MinIO bağlantısı hazır değil.",
+            code: "STORAGE_UNAVAILABLE",
+        });
+    }
+
+    try {
+        const result = await db.query(
+            `SELECT f.*,
+                    (f.owner_id = $2) AS is_owner,
+                    COALESCE(p.can_download, FALSE) AS can_download
+             FROM files f
+             LEFT JOIN file_permissions p
+                ON p.file_id = f.id
+                AND p.user_id = $2
+                AND (p.expires_at IS NULL OR p.expires_at > NOW())
+             WHERE f.id = $1
+                AND (f.owner_id = $2 OR p.can_download = TRUE)`,
+            [fileId, req.user.id]
+        );
+
+        if (result.rows.length === 0) {
+            await writeAuditLog({
+                db,
+                actorUserId: req.user.id,
+                fileId: null,
+                action: "FILE_ACCESS_DENIED",
+                result: "DENIED",
+                details: {
+                    requestedFileId: fileId,
+                    attemptedAction: "DOWNLOAD",
+                    reason: "file_not_found_or_download_permission_missing",
+                },
+            }).catch((auditError) => {
+                console.error("Reddedilen indirme audit log hatası:", auditError.message);
+            });
+
+            return res.status(404).json({
+                error: "Dosya bulunamadı veya indirme yetkiniz yok.",
+            });
+        }
+
+        const file = result.rows[0];
+        file.original_name = normalizeFileName(file.original_name);
+        const expectedAad = Buffer.from(`${file.id}:${file.owner_id}`);
+
+        if (!file.aad || !Buffer.from(file.aad).equals(expectedAad)) {
+            throw new Error("Dosya kaydı bütünlük kontrolünden geçemedi.");
+        }
+
+        const encryptedData = await storage.get(file.object_key);
+        const plainData = decryptFile(
+            {
+                encryptedData,
+                encryptedDek: file.encrypted_dek,
+                nonce: file.nonce,
+                aad: expectedAad,
+            },
+            loadKek()
+        );
+
+        await writeAuditLog({
+            db,
+            actorUserId: req.user.id,
+            fileId,
+            action: "FILE_DOWNLOADED",
+            result: "SUCCESS",
+            details: {
+                originalName: file.original_name,
+                sizeBytes: Number(file.size_bytes),
+            },
+        });
+
+        res.setHeader("Content-Type", file.mime_type || "application/octet-stream");
+        res.setHeader(
+            "Content-Disposition",
+            `attachment; filename*=UTF-8''${encodeURIComponent(file.original_name)}`
+        );
+
+        return res.send(plainData);
+    } catch (error) {
+        return sendOperationError(res, error, "Dosya indirme");
+    }
+});
+
 // GET /api/files/:id/history
 // Yalnızca dosyanın sahibi kendi dosyasının işlem geçmişini görebilir.
 router.get("/:id/history", async (req, res) => {
@@ -994,6 +1202,7 @@ router.get("/:id/view", async (req, res) => {
         }
 
         const file = result.rows[0];
+        file.original_name = normalizeFileName(file.original_name);
 
         const encryptedData = await storage.get(file.object_key);
 
