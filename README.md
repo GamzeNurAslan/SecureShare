@@ -252,6 +252,13 @@ git push -u origin feature/ornek-ozellik
 - **Büşra Özer:** backend, REST API, erişim kontrolü ve web uygulaması
 - **Hava Şener:** dosya şifreleme, güvenli depolama, entegrasyon ve testler
 
+## Geçici demo
+
+- Web: [SecureShare demosunu aç](https://money-participation-themes-hdtv.trycloudflare.com)
+- Mobil (Expo Go): `exp://crdznko-anonymous-18081.exp.direct`
+
+Bu bağlantılar bilgisayar ve demo servisleri açıkken çalışır. Tüneller yeniden başlatıldığında adresler değişebilir.
+
 ## Proje amacı
 
 Bu proje eğitim ve akademik geliştirme amacıyla geliştirilmektedir. Depoda ayrı bir açık kaynak lisansı bulunmamaktadır.
