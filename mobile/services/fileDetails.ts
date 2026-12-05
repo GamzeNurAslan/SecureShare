@@ -4,7 +4,7 @@ export type FileDetails = {
   id: string;
   original_name: string;
   mime_type: string | null;
-  size_bytes: number;
+  size_bytes: number | string;
   created_at: string;
   owner_id: string;
   owner_name: string | null;
