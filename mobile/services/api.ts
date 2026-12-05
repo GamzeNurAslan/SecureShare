@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 const fallbackApiUrl =
-  Platform.OS === "web" ? "http://127.0.0.1:3000" : "http://192.168.1.100:3000";
+  Platform.OS === "web" ? "http://127.0.0.1:3001" : "http://192.168.1.25:3001";
 const normalizedApiUrl = configuredApiUrl
   ? /^https?:\/\//i.test(configuredApiUrl)
     ? configuredApiUrl

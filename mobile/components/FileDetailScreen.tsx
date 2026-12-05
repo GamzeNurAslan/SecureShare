@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { ApiError } from "../services/api";
 import { downloadSecureFile } from "../services/downloadFile";
+import { normalizeFileName } from "../services/fileNames";
 import {
   getFileAuditHistory,
   getFileDetails,
@@ -28,24 +29,26 @@ export type MobileFile = {
   id: string;
   original_name: string;
   mime_type?: string | null;
-  size_bytes?: number;
+  size_bytes?: number | string;
   created_at?: string;
   owner_id?: string;
   can_read?: boolean;
   can_download?: boolean;
 };
 
-function formatBytes(bytes: number) {
-  if (!Number.isFinite(bytes) || bytes <= 0) {
+function formatBytes(bytes: number | string) {
+  const numericBytes = Number(bytes);
+
+  if (!Number.isFinite(numericBytes) || numericBytes <= 0) {
     return "0 B";
   }
 
   const units = ["B", "KB", "MB", "GB"];
   const index = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
+    Math.floor(Math.log(numericBytes) / Math.log(1024)),
     units.length - 1
   );
-  const value = bytes / 1024 ** index;
+  const value = numericBytes / 1024 ** index;
 
   return `${value.toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
 }
@@ -156,7 +159,7 @@ export default function FileDetailScreen({
       await downloadSecureFile({
         token,
         fileId: file.id,
-        fileName: file.original_name,
+        fileName: normalizeFileName(file.original_name),
       });
 
       setDownloadMessage("Dosya başarıyla indirildi.");
@@ -224,7 +227,7 @@ export default function FileDetailScreen({
               numberOfLines={2}
               ellipsizeMode="middle"
             >
-              {file.original_name}
+              {normalizeFileName(file.original_name)}
             </Text>
             <Text style={styles.fileMeta}>
               {formatBytes(file.size_bytes)} · {formatDate(file.created_at)}
