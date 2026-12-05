@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
-    // Yerel Week 6 backend'i 3001 portunda çalışıyor; dağıtımda VITE_API_URL ile değiştirilebilir.
+    // Yerel backend portu .env içindeki PORT değeridir; dağıtımda VITE_API_URL ile değiştirilebilir.
     baseURL: import.meta.env.VITE_API_URL || "http://localhost:3001",
     timeout: 15000,
 });
@@ -42,6 +42,9 @@ export const getApiErrorMessage = (error) => {
 export const authAPI = {
     register: (userData) => api.post("/api/auth/register", userData),
     login: (userData) => api.post("/api/auth/login", userData),
+    requestPasswordReset: (email) => api.post("/api/auth/forgot-password", { email }),
+    resetPassword: (token, password) =>
+        api.post("/api/auth/reset-password", { token, password }),
 };
 
 // Dosya işlemleri

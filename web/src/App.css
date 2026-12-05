@@ -53,6 +53,17 @@ input:focus {
   margin-top: 15px;
 }
 
+.auth-notice {
+  margin-top: 15px;
+  padding: 12px 14px;
+  border: 1px solid #25634e;
+  border-radius: 12px;
+  background: rgba(16, 91, 64, 0.22);
+  color: #83efbb;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
 /* =========================
    GİRİŞ VE KAYIT EKRANI
 ========================= */
@@ -99,40 +110,13 @@ input:focus {
   letter-spacing: -1.2px;
 }
 
-.brand-mark {
-  position: relative;
-  display: inline-block;
-  width: 35px;
-  height: 32px;
-  flex: 0 0 35px;
-}
-
-.brand-mark span {
-  position: absolute;
+.brand-icon {
   display: block;
-  font-size: 31px;
-  font-weight: 900;
-  font-style: italic;
-  line-height: 1;
-  letter-spacing: -8px;
-  background: linear-gradient(145deg, #55d9ff 12%, #2f67e8 52%, #8c5dff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 5px 15px rgba(47, 103, 232, 0.32);
-}
-
-.brand-mark span:first-child {
-  top: 0;
-  left: 0;
-  transform: rotate(-8deg);
-}
-
-.brand-mark span:last-child {
-  top: 8px;
-  left: 10px;
-  opacity: 0.88;
-  transform: rotate(8deg);
+  width: 36px;
+  height: 40px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(47, 109, 246, 0.18));
 }
 
 .theme-toggle {
@@ -383,6 +367,12 @@ input:focus {
   color: #587196;
 }
 
+.light-mode .auth-card .auth-notice {
+  border-color: #b8e4ce;
+  background: #eefaf3;
+  color: #176b45;
+}
+
 .light-mode .auth-card input {
   background: #f2f6ff;
   border-color: #c5d7f4;
@@ -484,6 +474,31 @@ input:focus {
   margin-bottom: 8px;
 }
 
+.file-card .file-open-area {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.file-card .file-open-area:focus-visible {
+  outline: 2px solid #59c8ff;
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+.file-card .file-open-area:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
 .file-card p {
   color: #94a3b8;
   font-size: 13px;
@@ -544,9 +559,9 @@ input:focus {
   letter-spacing: -1.4px;
 }
 
-.dashboard-brand .brand-mark {
-  transform: scale(1.04);
-  transform-origin: left center;
+.dashboard-brand .brand-icon {
+  width: 40px;
+  height: 44px;
 }
 
 .dashboard-actions {
@@ -1109,6 +1124,7 @@ input:focus {
   place-items: center;
   background: rgba(3, 8, 21, 0.78);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .file-viewer {
@@ -2102,8 +2118,9 @@ input {
     font-size: 25px;
   }
 
-  .dashboard-brand .brand-mark {
-    display: none;
+  .dashboard-brand .brand-icon {
+    width: 32px;
+    height: 36px;
   }
 
   .dashboard-actions {

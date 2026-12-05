@@ -71,10 +71,7 @@ function Register() {
             <div className="auth-card">
                 <div className="auth-header-row">
                     <div className="logo" aria-label="SecureShare">
-                        <span className="brand-mark" aria-hidden="true">
-                            <span>S</span>
-                            <span>S</span>
-                        </span>
+                        <img className="brand-icon" src="/secureshare-icon.png" alt="" />
                         <span>SecureShare</span>
                     </div>
                     <button
