@@ -23,7 +23,7 @@
 | Güvenli önizleme | Tamamlandı | Okuma izni olan kullanıcı PDF ve görselleri görüntüleyebilir |
 | Audit log | Tamamlandı | Dosya erişimi ve izin işlemleri için hash bağlı kayıtlar |
 | Web istemcisi | Tamamlandı | React + Vite |
-| Mobil istemci | Geliştiriliyor | React Native + Expo; Android yükleme testi PR #44'te |
+| Mobil istemci | Tamamlandı | React Native + Expo; Android yükleme testi PR #44'te |
 
 Android dosya yükleme akışı için yapılan son düzeltme fiziksel telefonda yeniden doğrulanmalıdır.
 
