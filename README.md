@@ -6,7 +6,7 @@
 
 > Bu proje eğitim ve akademik geliştirme amacıyla hazırlanmıştır. Canlı ortamda TLS, anahtar rotasyonu, oran sınırlama ve merkezi sır yönetimi gibi ek kontroller gerekir.
 
-![SecureShare mobil ekranı](docs/mobile.jpeg)
+<img src="docs/mobile.jpeg" alt="SecureShare mobil ekranı" width="300">
 
 ## Özellikler
 
