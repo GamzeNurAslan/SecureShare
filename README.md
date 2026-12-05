@@ -6,6 +6,8 @@
 
 > Bu proje eğitim ve akademik geliştirme amacıyla hazırlanmıştır. Canlı ortamda TLS, anahtar rotasyonu, oran sınırlama ve merkezi sır yönetimi gibi ek kontroller gerekir.
 
+https://github.com/GamzeNurAslan/SecureShare/blob/main/docs/mobile.jpeg
+
 ## Özellikler
 
 | Alan | Durum | Açıklama |
