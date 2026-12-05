@@ -1,12 +1,8 @@
 # SecureShare
 
-![SecureShare ekran görüntüsü](https://raw.githubusercontent.com/GamzeNurAslan/SecureShare/main/docs/Ekran%20g%C3%B6r%C3%BCnt%C3%BCs%C3%BC%202026-11-14%20164701.png)
+<img src="docs/secureshare-icon.png" alt="SecureShare logosu" width="96">
 
-![SecureShare ekran görüntüsü](https://raw.githubusercontent.com/GamzeNurAslan/SecureShare/main/docs/Ekran%20görüntüsü%202026-11-14%20164813.png)
-
-![SecureShare ekran görüntüsü](https://raw.githubusercontent.com/GamzeNurAslan/SecureShare/main/docs/Ekran%20görüntüsü%202026-11-14%20172459.png)
-
-SecureShare; dosyaları şifreleyerek saklayan ve yalnızca yetkili kullanıcılarla paylaşan güvenli dosya paylaşım uygulamasıdır. Web ve mobil istemciler yalnızca REST API ile haberleşir; PostgreSQL, MinIO ve anahtar malzemesi istemcilere açılmaz.
+**Şifreli dosya saklama ve yetkili kişilerle paylaşma uygulaması.** React web ve Expo mobil istemcileri yalnızca REST API ile haberleşir. PostgreSQL, MinIO ve şifreleme anahtarları sunucu tarafında kalır.
 
 > Bu proje eğitim ve akademik geliştirme amacıyla hazırlanmıştır. Canlı ortamda TLS, anahtar rotasyonu, oran sınırlama ve merkezi sır yönetimi gibi ek kontroller gerekir.
 
@@ -15,15 +11,18 @@ SecureShare; dosyaları şifreleyerek saklayan ve yalnızca yetkili kullanıcıl
 | Alan | Durum | Açıklama |
 |---|---|---|
 | Kayıt ve giriş | Tamamlandı | Argon2id parola hashleme ve JWT oturumu |
+| Parola sıfırlama | Tamamlandı | Brevo SMTP, 30 dakika geçerli tek kullanımlık bağlantı |
 | Dosya şifreleme | Tamamlandı | AES-128-GCM, dosya başına DEK ve KEK ile zarf şifreleme |
 | Güvenli depolama | Tamamlandı | MinIO'ya yalnızca şifreli veri yazılır |
-| Dosya yükleme ve listeleme | Tamamlandı | Web ve mobil istemcilerden REST API üzerinden |
+| Dosya yükleme ve listeleme | Web tamam, mobil doğrulanıyor | REST API üzerinden |
 | Okuma ve indirme izinleri | Tamamlandı | Süreli veya süresiz READ ve DOWNLOAD izni |
 | Paylaşım yönetimi | Tamamlandı | Dosya sahibi izin verebilir, güncelleyebilir ve kaldırabilir |
 | Güvenli önizleme | Tamamlandı | Okuma izni olan kullanıcı PDF ve görselleri görüntüleyebilir |
 | Audit log | Tamamlandı | Dosya erişimi ve izin işlemleri için hash bağlı kayıtlar |
 | Web istemcisi | Tamamlandı | React + Vite |
-| Mobil istemci | Tamamlandı | React Native + Expo |
+| Mobil istemci | Geliştiriliyor | React Native + Expo; Android yükleme testi PR #44'te |
+
+Android dosya yükleme akışı için yapılan son düzeltme fiziksel telefonda yeniden doğrulanmalıdır.
 
 ## Güvenlik modeli
 
@@ -79,7 +78,7 @@ SecureShare/
 ## Gereksinimler
 
 - Git
-- Node.js 18 veya üzeri
+- [Node.js 20.19+ veya 22.12+](https://vite.dev/guide/) (Vite 8 gereksinimi)
 - Docker Desktop
 - PowerShell (Windows kurulumu için)
 
@@ -93,15 +92,16 @@ cd SecureShare
 Copy-Item .env.example .env
 ```
 
-`.env` dosyası yereldir; Git'e eklenmemelidir. `JWT_SECRET`, `KEK_HEX` ve `MINIO_ROOT_PASSWORD` için güçlü değerler belirleyin.
+`.env` dosyası yereldir; Git'e eklenmemelidir. `JWT_SECRET`, `KEK_HEX`, `POSTGRES_PASSWORD` ve `MINIO_ROOT_PASSWORD` için güçlü değerler belirleyin. Örnek dosyadaki değerleri canlı ortamda kullanmayın.
 
-128 bit KEK üretmek için:
+JWT sırrı ve 128 bit KEK üretmek için:
 
 ```powershell
-node -e "console.log(require('crypto').randomBytes(16).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))" # JWT_SECRET
+node -e "console.log(require('crypto').randomBytes(16).toString('hex'))" # KEK_HEX
 ```
 
-Üretilen 32 karakterlik hex değeri `KEK_HEX` değişkenine yazın.
+İkinci komuttaki 32 karakterlik hex değeri `KEK_HEX` değişkenine yazın.
 
 ### 2. PostgreSQL ve MinIO
 
@@ -120,10 +120,11 @@ Get-Content -Raw docs/database/schema.sql |
 
 ### 3. Backend
 
+`SecureShare` klasöründen yeni bir terminal açın:
+
 ```powershell
 cd backend
-npm install
-npm test
+npm ci
 node server.js
 ```
 
@@ -134,13 +135,15 @@ Invoke-RestMethod http://localhost:3001/health
 Invoke-RestMethod http://localhost:3001/health/db
 ```
 
+Parola sıfırlama e-postaları için `.env` içindeki `SMTP_USER`, `SMTP_PASSWORD` ve doğrulanmış gönderen adresini içeren `SMTP_FROM` değerlerini doldurun. `APP_BASE_URL` sıfırlama bağlantısının açılacağı **web uygulaması** adresi olmalıdır; Vite varsayılan portunda çalışıyorsa yerel geliştirmede `http://localhost:5173` yazın. Ayrıntılar [Brevo kurulum notlarında](docs/password-reset-brevo.md).
+
 ### 4. Web istemcisi
 
-Yeni bir terminalde:
+`SecureShare` klasöründen başka bir terminal açın:
 
 ```powershell
 cd web
-npm install
+npm ci
 npm run dev
 ```
 
@@ -148,15 +151,22 @@ Vite'ın terminalde verdiği adresi açın. Farklı bir API adresi kullanmak iç
 
 ### 5. Mobil istemci
 
-Yeni bir terminalde:
+Fiziksel telefonda `localhost` telefonun kendisini gösterir. Önce bilgisayarın yerel IPv4 adresini öğrenin (`ipconfig`) ve `mobile/.env` içine backend adresini yazın. Örnekteki IP'yi kendi bilgisayarınızın IP'siyle değiştirin.
+
+`SecureShare` klasöründen başka bir terminal açın:
 
 ```powershell
+Copy-Item mobile/.env.example mobile/.env
+notepad mobile/.env
+# Dosyada kendi IP'nizi yazın: EXPO_PUBLIC_API_URL=http://192.168.1.25:3001
 cd mobile
-npm install
-npm run web
+npm ci
+npx expo start --lan
 ```
 
-Fiziksel telefonla testte `localhost` telefonun kendisini gösterir. Bu durumda `mobile/App.tsx` içindeki API adresini bilgisayarın yerel IP adresiyle değiştirin ve backend'i ağdan erişilebilen bir adreste çalıştırın.
+Telefon ve bilgisayar aynı ağa bağlı olmalı. Expo Go ile terminaldeki QR kodu açın. API adresi değiştiğinde Expo'yu durdurup `npx expo start --lan --clear` ile yeniden başlatın. Gerekirse Windows Güvenlik Duvarı'nda backend'in `3001` portuna yerel ağ erişimine izin verin. `mobile/.env` dosyasını Git'e göndermeyin.
+
+Mobil uygulamayı bilgisayar tarayıcısında incelemek için ayrıca `npx expo start --web` kullanabilirsiniz.
 
 ## REST API
 
@@ -168,6 +178,8 @@ Tüm `/api/files` uçları JWT gerektirir.
 | GET | `/health/db` | PostgreSQL bağlantı kontrolü |
 | POST | `/api/auth/register` | Kullanıcı kaydı ve JWT üretimi |
 | POST | `/api/auth/login` | Kullanıcı girişi ve JWT üretimi |
+| POST | `/api/auth/forgot-password` | Parola sıfırlama e-postası isteği |
+| POST | `/api/auth/reset-password` | Geçerli bağlantıyla yeni parola belirleme |
 | GET | `/api/files` | Sahip olunan veya paylaşılan dosyaları listeler |
 | POST | `/api/files` | Dosyayı şifreleyip MinIO'ya yükler |
 | GET | `/api/files/:id/view` | READ izniyle güvenli önizleme |
@@ -177,6 +189,16 @@ Tüm `/api/files` uçları JWT gerektirir.
 | GET | `/api/files/:id/permissions` | Dosya sahibinin izinleri görüntülemesi |
 | POST | `/api/files/:id/permissions` | READ/DOWNLOAD izni verme veya güncelleme |
 | DELETE | `/api/files/:id/permissions/:userId` | İzni kaldırma |
+| GET | `/api/files/:id/details` | Dosya detaylarını ve izin özetini görüntüleme |
+| GET | `/api/files/:id/history` | Yalnızca dosya sahibinin işlem geçmişini görüntülemesi |
+
+## Week 11 teslim dokümanları
+
+- [Final teknik raporu](docs/final-rapor.md): mimari, görev dağılımı, güvenlik modeli ve test sonuçları.
+- [Sunum taslağı](docs/final-sunum.md): proje tanıtımı ve demo akışı için slayt içeriği.
+- [Final demo senaryosu](docs/final-demo-senaryosu.md): kayıt → giriş → yükleme → paylaşma → indirme adımları.
+- [Uçtan uca test sonucu](docs/week11-e2e-test-result.md): yetkili erişim, sahiplik ve audit kanıtları.
+- [Week 11 görev planı](docs/week11-test-plan.md): tamamlanan işler ve açık test notları.
 
 ## Testler ve kalite kontrolleri
 
@@ -187,6 +209,7 @@ npm test
 
 # Web
 cd ../web
+npm run build
 npm run lint
 
 # Mobil TypeScript kontrolü
@@ -194,7 +217,13 @@ cd ../mobile
 npx tsc --noEmit
 ```
 
+Week 11 uçtan uca testinde kayıt, giriş, yükleme, paylaşma, listeleme, detay, indirme ve dosya sahibi işlem geçmişi akışı başarılıdır. Backend testlerinde 94 testten 93'ü başarılıdır; kalan audit log birim testinin sahte veritabanı `connect()` sağlamadığı için başarısız olduğu ayrıca takip edilmelidir. Ayrıntılı sonuçlar [week11-e2e-test-result.md](docs/week11-e2e-test-result.md) dosyasındadır.
+
 İstemci sınırı denetimi; web ve mobil uygulamaların yalnızca REST API ile haberleştiğini, sunucu sırlarına ve altyapı servislerine doğrudan erişmediğini doğrular. Ayrıntı için [client-api-boundary-report.md](docs/client-api-boundary-report.md) dosyasına bakın.
+
+## Yedekleme ve geri yükleme
+
+PostgreSQL metadata kayıtları ile MinIO'daki şifreli dosyalar birlikte yedeklenmeli; geri yükleme, veri ve şifreleme anahtarlarıyla birlikte ayrı bir ortamda doğrulanmalıdır.
 
 ## Geliştirme notları
 
@@ -223,6 +252,6 @@ git push -u origin feature/ornek-ozellik
 - **Büşra Özer:** backend, REST API, erişim kontrolü ve web uygulaması
 - **Hava Şener:** dosya şifreleme, güvenli depolama, entegrasyon ve testler
 
-## Lisans
+## Proje amacı
 
-Bu proje eğitim ve akademik geliştirme amacıyla geliştirilmektedir.
+Bu proje eğitim ve akademik geliştirme amacıyla geliştirilmektedir. Depoda ayrı bir açık kaynak lisansı bulunmamaktadır.
