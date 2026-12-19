@@ -45,9 +45,9 @@ function Login() {
         <div className={`auth-container ${lightMode ? "light-mode" : ""}`}>
             <div className="auth-card">
                 <div className="auth-header-row">
-                    <div className="logo" aria-label="SecureShare">
+                    <div className="logo auth-logo" aria-label="SecureShare">
                         <img className="brand-icon" src="/secureshare-icon.png" alt="" />
-                        <span>SecureShare</span>
+                        <span className="auth-logo-name">SecureShare</span>
                     </div>
                     <button
                         type="button"
@@ -55,14 +55,18 @@ function Login() {
                         onClick={() => setLightMode((current) => !current)}
                         aria-label={lightMode ? "Koyu moda geç" : "Açık moda geç"}
                     >
-                        <span aria-hidden="true">{lightMode ? "🌙" : "☀️"}</span>
+                        <span className="auth-mode-dot" aria-hidden="true" />
                         {lightMode ? "Koyu mod" : "Açık mod"}
                     </button>
                 </div>
 
                 <div className="auth-eyebrow">GÜVENLİ DOSYA PLATFORMU</div>
 
-                <h1>Dosyalarınızın kontrolü sizde</h1>
+                <h1>
+                    Dosyalarınızın <span className="auth-title-accent">kontrolü</span>
+                    <br />
+                    sizde
+                </h1>
                 <p className="subtitle">
                     Dosyalarınızı güçlü şifreleme ile koruyun, yalnızca izin verdiğiniz
                     kişilerle güvenle paylaşın.
@@ -105,13 +109,17 @@ function Login() {
                     </button>
                 </form>
 
-                <p className="auth-footer">
-                    <Link className="auth-pill auth-pill-primary" to="/register">
-                        Hesabınız yok mu? Kayıt olun
+                <div className="auth-footer">
+                    <Link className="auth-text-link" to="/register">
+                        Hesabınız yok mu? <span>Kayıt olun</span>
                     </Link>
-                    <Link className="auth-pill auth-pill-secondary" to="/forgot-password">
+                    <Link className="auth-text-link" to="/forgot-password">
                         Şifremi unuttum
                     </Link>
+                </div>
+                <p className="auth-security-note">
+                    <span aria-hidden="true">✦</span>
+                    Uçtan uca şifreleme ile korunur
                 </p>
             </div>
         </div>

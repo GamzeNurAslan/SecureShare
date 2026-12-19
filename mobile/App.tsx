@@ -935,14 +935,23 @@ export default function App() {
         <StatusBar
           style={darkMode ? "light" : "dark"}
         />
-        <ScrollView contentContainerStyle={styles.centerContent}>
+        <View pointerEvents="none" style={styles.authAtmosphere}>
+          <View style={[styles.authGlow, styles.authGlowBlue, { opacity: darkMode ? 0.18 : 0.09 }]} />
+          <View style={[styles.authGlow, styles.authGlowTeal, { opacity: darkMode ? 0.16 : 0.08 }]} />
+          <View style={[styles.authStar, { top: "13%", left: "15%" }]} />
+          <View style={[styles.authStar, { top: "27%", right: "16%" }]} />
+          <View style={[styles.authStar, { top: "58%", left: "8%" }]} />
+          <View style={[styles.authStar, { bottom: "16%", right: "11%" }]} />
+        </View>
+        <ScrollView contentContainerStyle={[styles.centerContent, styles.authCenterContent]}>
           <View
             style={[
               styles.card,
-                isCompactViewport && styles.cardCompact,
+              styles.authCard,
+              isCompactViewport && styles.authCardCompact,
               {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
+                backgroundColor: darkMode ? "rgba(11, 23, 46, 0.84)" : colors.card,
+                borderColor: darkMode ? "rgba(113, 158, 226, 0.28)" : colors.border,
               },
             ]}
           >
@@ -954,7 +963,10 @@ export default function App() {
                   resizeMode="contain"
                   accessibilityLabel="SecureShare logosu"
                 />
-                <Text style={styles.logo}>SecureShare</Text>
+                <Text style={styles.logo}>
+                  <Text style={{ color: "#79aaff" }}>Secure</Text>
+                  <Text style={{ color: "#4de0d1" }}>Share</Text>
+                </Text>
               </View>
 
               <TouchableOpacity
@@ -966,22 +978,34 @@ export default function App() {
                 accessibilityRole="button"
                 accessibilityLabel={darkMode ? "Açık moda geç" : "Koyu moda geç"}
               >
-                <Text style={[styles.modeText, { color: colors.text }]}>
-                  {darkMode ? "☀️ Açık mod" : "🌙 Koyu mod"}
-                </Text>
+                <View style={styles.authModeContent}>
+                  <View style={[styles.authModeDot, { backgroundColor: darkMode ? "#f5c451" : "#8ca3c7" }]} />
+                  <Text style={[styles.modeText, styles.authModeText, { color: colors.text }]}>
+                    {darkMode ? "Açık mod" : "Koyu mod"}
+                  </Text>
+                </View>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.badge}>GÜVENLİ DOSYA PLATFORMU</Text>
+            <Text style={[styles.badge, styles.authBadge, isCompactViewport && styles.authBadgeCompact]}>
+              GÜVENLİ DOSYA PLATFORMU
+            </Text>
 
             <Text
               style={[
                 styles.title,
+                styles.authTitle,
                 isCompactViewport && styles.titleCompact,
+                isCompactViewport && styles.authTitleCompact,
                 { color: colors.text },
               ]}
             >
-              {authMode === "register"
+              {authMode === "login" ? (
+                <>
+                  Dosyalarınız <Text style={styles.authTitleAccent}>kontrolü</Text>{"\n"}
+                  sizde
+                </>
+              ) : authMode === "register"
                 ? "Güvenli hesabınızı oluşturun"
                 : authMode === "forgot"
                   ? "Parolanızı yenileyin"
@@ -992,7 +1016,7 @@ export default function App() {
                       : "Dosyalarınızın kontrolü sizde"}
             </Text>
 
-            <Text style={[styles.subtitle, isCompactViewport && styles.subtitleCompact, { color: colors.muted }]}>
+            <Text style={[styles.subtitle, styles.authSubtitle, isCompactViewport && styles.subtitleCompact, isCompactViewport && styles.authSubtitleCompact, { color: colors.muted }]}>
               {authMode === "forgot"
                 ? "Hesabınıza bağlı e-posta adresini girin. Sıfırlama bağlantısını size gönderelim."
                 : authMode === "reset"
@@ -1002,13 +1026,14 @@ export default function App() {
 
             {registerMode && (
               <>
-                <Text style={[styles.label, { color: colors.text }]}>
+                <Text style={[styles.label, styles.authLabel, { color: colors.text }]}>
                   Ad Soyad
                 </Text>
 
                 <TextInput
                   style={[
                     styles.input,
+                    styles.authInput,
                     {
                       color: colors.text,
                       backgroundColor: colors.input,
@@ -1026,10 +1051,11 @@ export default function App() {
 
             {authMode !== "reset" && (
               <>
-                <Text style={[styles.label, { color: colors.text }]}>E-posta</Text>
+                <Text style={[styles.label, styles.authLabel, { color: colors.text }]}>E-posta</Text>
                 <TextInput
                   style={[
                     styles.input,
+                    styles.authInput,
                     {
                       color: colors.text,
                       backgroundColor: colors.input,
@@ -1048,10 +1074,10 @@ export default function App() {
 
             {authMode !== "forgot" && (
               <>
-                <Text style={[styles.label, { color: colors.text }]}>Parola</Text>
-                <View style={[styles.passwordField, { backgroundColor: colors.input, borderColor: colors.border }]}>
+                <Text style={[styles.label, styles.authLabel, { color: colors.text }]}>Parola</Text>
+                <View style={[styles.passwordField, styles.authPasswordField, { backgroundColor: colors.input, borderColor: colors.border }]}>
                   <TextInput
-                    style={[styles.passwordFieldInput, { color: colors.text }]}
+                    style={[styles.passwordFieldInput, styles.authPasswordFieldInput, { color: colors.text }]}
                     placeholder={authMode === "reset" ? "Yeni parolanızı girin" : "Parolanızı girin"}
                     placeholderTextColor={colors.muted}
                     value={password}
@@ -1112,7 +1138,9 @@ export default function App() {
             <TouchableOpacity
               style={[
                 styles.primaryButton,
+                styles.authPrimaryButton,
                 isCompactViewport && styles.primaryButtonCompact,
+                isCompactViewport && styles.authPrimaryButtonCompact,
                 { backgroundColor: colors.primary },
               ]}
               onPress={handleAuth}
@@ -1133,7 +1161,32 @@ export default function App() {
               )}
             </TouchableOpacity>
 
-            {authMode === "login" || authMode === "register" ? (
+            {authMode === "login" ? (
+              <View style={styles.authLinksRow}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setAuthMode("register");
+                    setError("");
+                    setMessage("");
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.authFooterLink, { color: colors.muted }]}>
+                    Hesabınız yok mu? <Text style={{ color: colors.primary, fontWeight: "800" }}>Kayıt olun</Text>
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setAuthMode("forgot");
+                    setError("");
+                    setMessage("");
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.authFooterLink, { color: colors.muted }]}>Şifremi unuttum</Text>
+                </TouchableOpacity>
+              </View>
+            ) : authMode === "register" ? (
               <>
                 <TouchableOpacity
                   onPress={() => {
@@ -1177,6 +1230,12 @@ export default function App() {
                   Giriş ekranına dön
                 </Text>
               </TouchableOpacity>
+            )}
+            {authMode === "login" && (
+              <View style={styles.authSecurityNote}>
+                <View style={styles.authSecurityDivider} />
+                <Text style={styles.authSecurityText}>Uçtan uca şifreleme ile korunur</Text>
+              </View>
             )}
           </View>
         </ScrollView>
@@ -1813,6 +1872,44 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 16,
   },
+  authCenterContent: {
+    zIndex: 1,
+    paddingVertical: 22,
+  },
+  authAtmosphere: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 0,
+  },
+  authGlow: {
+    position: "absolute",
+    width: 320,
+    height: 320,
+    borderRadius: 180,
+  },
+  authGlowBlue: {
+    top: -155,
+    left: "12%",
+    backgroundColor: "#2f6df6",
+    shadowColor: "#2f6df6",
+    shadowOpacity: 0.55,
+    shadowRadius: 90,
+  },
+  authGlowTeal: {
+    right: -155,
+    bottom: -165,
+    backgroundColor: "#08aeb6",
+    shadowColor: "#08aeb6",
+    shadowOpacity: 0.5,
+    shadowRadius: 100,
+  },
+  authStar: {
+    position: "absolute",
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "#8bc3ff",
+    opacity: 0.8,
+  },
   dashboard: {
     width: "100%",
     maxWidth: 1120,
@@ -1836,6 +1933,21 @@ const styles = StyleSheet.create({
   },
   cardCompact: {
     padding: 24,
+  },
+  authCard: {
+    maxWidth: 440,
+    padding: 30,
+    borderRadius: 24,
+    shadowColor: "#010511",
+    shadowOpacity: 0.32,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 18 },
+    elevation: 14,
+  },
+  authCardCompact: {
+    paddingHorizontal: 19,
+    paddingVertical: 23,
+    borderRadius: 22,
   },
   header: {
     flexDirection: "row",
@@ -1919,6 +2031,19 @@ const styles = StyleSheet.create({
   modeText: {
     fontWeight: "800",
   },
+  authModeContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  authModeDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  authModeText: {
+    fontSize: 12,
+  },
   badge: {
     alignSelf: "flex-start",
     marginTop: 32,
@@ -1936,6 +2061,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     fontSize: 10,
   },
+  authBadge: {
+    marginTop: 25,
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 16,
+    fontSize: 10,
+    letterSpacing: 1.2,
+  },
+  authBadgeCompact: {
+    marginTop: 22,
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    fontSize: 9,
+  },
   title: {
     marginTop: 38,
     fontSize: 36,
@@ -1946,6 +2085,20 @@ const styles = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
   },
+  authTitle: {
+    marginTop: 18,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.7,
+  },
+  authTitleCompact: {
+    marginTop: 16,
+    fontSize: 26,
+    lineHeight: 31,
+  },
+  authTitleAccent: {
+    color: "#5fd8db",
+  },
   subtitle: {
     marginTop: 14,
     fontSize: 18,
@@ -1955,6 +2108,37 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 15,
     lineHeight: 22,
+  },
+  authSubtitle: {
+    marginTop: 11,
+    fontSize: 14,
+    lineHeight: 22,
+  },
+  authSubtitleCompact: {
+    marginTop: 8,
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  authLabel: {
+    marginTop: 17,
+    marginBottom: 6,
+    fontSize: 13,
+  },
+  authInput: {
+    minHeight: 50,
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    fontSize: 15,
+  },
+  authPasswordField: {
+    minHeight: 50,
+    borderRadius: 13,
+    paddingRight: 6,
+  },
+  authPasswordFieldInput: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    fontSize: 15,
   },
   label: {
     marginTop: 24,
@@ -2034,6 +2218,16 @@ const styles = StyleSheet.create({
     marginTop: 18,
     borderRadius: 15,
   },
+  authPrimaryButton: {
+    minHeight: 52,
+    marginTop: 16,
+    borderRadius: 14,
+  },
+  authPrimaryButtonCompact: {
+    minHeight: 50,
+    marginTop: 14,
+    borderRadius: 14,
+  },
   buttonText: {
     color: "#ffffff",
     fontSize: 19,
@@ -2046,6 +2240,33 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginTop: 24,
     fontWeight: "800",
+  },
+  authLinksRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 17,
+  },
+  authFooterLink: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  authSecurityNote: {
+    alignItems: "center",
+    marginTop: 18,
+    paddingTop: 14,
+  },
+  authSecurityDivider: {
+    width: "100%",
+    height: 1,
+    marginBottom: 13,
+    backgroundColor: "rgba(132, 166, 219, 0.18)",
+  },
+  authSecurityText: {
+    color: "#788cac",
+    fontSize: 11,
   },
   error: {
     marginTop: 12,
